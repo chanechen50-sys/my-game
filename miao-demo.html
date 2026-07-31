@@ -22,6 +22,17 @@
   <link rel="preload" as="image" href="assets/ui/menu-title-sign-final.webp" type="image/webp">
   <link rel="preload" as="image" href="assets/ui/speech-bubble-cut-small.webp" type="image/webp">
   <link rel="preload" as="image" href="assets/ui/menu-resource-pill.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/cats/game-normalized/cat-orange-cute.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/cats/game-normalized/cat-ragdoll-long.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/cats/game-normalized/cat-black-star.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/cats/game-normalized/cat-silver-round.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/cats/game-normalized/cat-white-sit.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/cats/game-normalized/cat-white-stand.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/cats/game-normalized/cat-orange-large-game.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/cats/game-normalized/cat-tabby-large-game.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/backgrounds/yard-garden.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/backgrounds/yard-alley.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/backgrounds/yard-rooftop.webp" type="image/webp">
   <link rel="prefetch" as="image" href="assets/ui/icon-fish.webp" type="image/webp">
   <link rel="prefetch" as="image" href="assets/ui/icon-mint.webp" type="image/webp">
   <link rel="prefetch" as="image" href="assets/ui/menu-decor-paw.webp" type="image/webp">
@@ -30,9 +41,6 @@
   <link rel="prefetch" as="image" href="assets/ui/menu-bg.webp" type="image/webp">
   <link rel="prefetch" as="image" href="assets/ui/patio-bg.webp" type="image/webp">
   <link rel="prefetch" as="image" href="assets/ui/settlement-win.webp" type="image/webp">
-  <link rel="prefetch" as="image" href="assets/backgrounds/yard-garden.webp" type="image/webp">
-  <link rel="prefetch" as="image" href="assets/backgrounds/yard-alley.webp" type="image/webp">
-  <link rel="prefetch" as="image" href="assets/backgrounds/yard-rooftop.webp" type="image/webp">
   <style>
     :root {
       --paper: #fffaf1;
@@ -99,6 +107,67 @@
       padding: 8px 4px;
       position: relative;
       overflow: hidden;
+    }
+
+    /* ===== 加载进度遮罩 ===== */
+    .loading-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 50% 38%, rgba(255, 207, 89, .35), transparent 40%),
+        linear-gradient(160deg, #fff1de 0%, #f6ead3 46%, #dcebd4 100%);
+      transition: opacity .35s ease, visibility .35s ease;
+    }
+    .loading-mask.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .loading-box {
+      width: min(280px, 82%);
+      display: grid;
+      gap: 14px;
+      justify-items: center;
+      text-align: center;
+    }
+    .loading-cat {
+      width: 96px;
+      height: 96px;
+      border-radius: 24px;
+      background: url("assets/ui/main-cat.webp") center / contain no-repeat;
+      filter: drop-shadow(0 10px 12px rgba(70, 42, 18, .22));
+      animation: mascotFloat 1.4s ease-in-out infinite alternate;
+    }
+    .loading-title {
+      font-size: 18px;
+      font-weight: 1000;
+      color: #7a3d25;
+      text-shadow: 0 1px rgba(255, 255, 255, .6);
+    }
+    .loading-bar {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255, 253, 247, .9);
+      border: 1px solid rgba(234, 219, 196, .95);
+      box-shadow: inset 0 -2px rgba(80, 55, 30, .08);
+      overflow: hidden;
+    }
+    .loading-fill {
+      display: block;
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--green), var(--blue));
+      transition: width .2s ease;
+    }
+    .loading-pct {
+      font-size: 13px;
+      font-weight: 1000;
+      color: var(--muted);
     }
 
     .menu-screen::before {
@@ -1500,6 +1569,9 @@
       display: grid;
       place-items: center;
       transition: filter .14s ease, transform .16s ease;
+      content-visibility: auto;
+      contain-intrinsic-size: 66px 72px;
+      contain: layout style paint;
       z-index: 4;
     }
 
@@ -2524,6 +2596,15 @@
   </style>
 </head>
 <body>
+  <!-- 加载进度遮罩（初始隐藏，startGame 时由 showLoadingMask 显示） -->
+  <div class="loading-mask hide" id="loadingMask">
+    <div class="loading-box">
+      <div class="loading-cat"></div>
+      <div class="loading-title">正在召唤猫猫...</div>
+      <div class="loading-bar"><span class="loading-fill" id="loadingFill"></span></div>
+      <div class="loading-pct" id="loadingPct">0%</div>
+    </div>
+  </div>
   <main class="menu-screen" id="menuScreen">
     <section class="menu-topbar" aria-label="玩家状态">
       <button class="menu-profile" id="profileBtn" data-menu-tab="profile" type="button" aria-label="编辑昵称">
@@ -2531,7 +2612,7 @@
         <span id="menuRank">见习</span>
       </button>
       <div class="menu-resource" aria-label="图鉴进度">📖 <span id="menuCollection">0/8</span></div>
-      <div class="menu-resource" aria-label="星级进度">⭐ <span id="menuStars">0/24</span></div>
+      <div class="menu-resource" aria-label="星级进度">⭐ <span id="menuStars">0/39</span></div>
       <div class="menu-resource" aria-label="鱼干数量">🐟 <span id="menuFish">0</span></div>
     </section>
 
@@ -2969,6 +3050,142 @@
           ["rowdy", 46, 92], ["clingy", 58, 90], ["calm", 70, 92], ["shy", 82, 90],
           ["clingy", 48, 62], ["rowdy", 56, 64], ["calm", 64, 62], ["shy", 72, 64]
         ]
+      },
+      {
+        name: "暗巷寻猫",
+        label: "迷雾",
+        theme: "alley",
+        goal: 28,
+        cans: 4,
+        minCatch: 7,
+        refundAt: 12,
+        showHotspot: false,
+        firstRadius: 124,
+        radius: 110,
+        speedScale: .92,
+        hotspot: { x: 33, y: 42, text: "暗处" },
+        tip: "胆小猫躲在暗处，安静猫能把它们带出来。",
+        hint: "先找安静猫群边缘下罐，让猫潮慢慢滚起来。",
+        cats: [
+          ["calm", 26.0, 15.6], ["shy", 46.9, 15.6], ["calm", 42.1, 61.9], ["shy", 86.8, 42.2],
+          ["clingy", 27.7, 75.6], ["shy", 36.6, 82.6], ["calm", 50.8, 61.0], ["calm", 26.2, 28.6],
+          ["shy", 45.5, 24.7], ["calm", 44.3, 45.2], ["shy", 84.2, 57.5], ["clingy", 25.2, 78.1],
+          ["shy", 58.7, 78.4], ["calm", 52.8, 57.9], ["calm", 31.2, 30.1], ["shy", 60.2, 28.2],
+          ["calm", 36.1, 69.3], ["shy", 71.4, 53.8], ["clingy", 39.9, 87.4], ["shy", 55.9, 84.4],
+          ["calm", 71.1, 56.4], ["calm", 15.7, 22.2], ["shy", 42.0, 15.8], ["calm", 23.0, 51.9],
+          ["shy", 79.1, 49.1], ["clingy", 26.1, 79.2], ["shy", 38.0, 93.4], ["calm", 69.4, 73.3]
+        ]
+      },
+      {
+        name: "屋顶狂欢",
+        label: "狂欢",
+        theme: "rooftop",
+        goal: 32,
+        cans: 4,
+        minCatch: 8,
+        refundAt: 13,
+        showHotspot: false,
+        firstRadius: 128,
+        radius: 114,
+        speedScale: .94,
+        hotspot: { x: 62, y: 36, text: "闹猫堆" },
+        tip: "闹猫成群，黏人猫接力，猫潮会一波接一波。",
+        hint: "贴着闹猫群开罐，等它们引爆再补第二罐收尾。",
+        cats: [
+          ["rowdy", 19.3, 24.6], ["clingy", 49.1, 22.6], ["rowdy", 54.7, 56.0], ["rowdy", 76.7, 47.1],
+          ["clingy", 45.3, 85.5], ["calm", 48.0, 60.8], ["rowdy", 17.9, 51.7], ["shy", 61.3, 93.9],
+          ["rowdy", 36.9, 16.3], ["clingy", 61.4, 22.9], ["rowdy", 52.4, 51.5], ["rowdy", 67.9, 36.2],
+          ["clingy", 36.8, 75.3], ["calm", 60.5, 82.4], ["rowdy", 20.0, 50.5], ["shy", 84.9, 85.2],
+          ["rowdy", 17.3, 10.9], ["clingy", 47.7, 27.5], ["rowdy", 48.8, 50.6], ["rowdy", 61.9, 39.5],
+          ["clingy", 49.9, 80.6], ["calm", 74.0, 81.5], ["rowdy", 10.3, 63.0], ["shy", 75.5, 85.7],
+          ["rowdy", 21.7, 22.8], ["clingy", 47.8, 23.7], ["rowdy", 38.6, 63.8], ["rowdy", 86.3, 36.6],
+          ["clingy", 35.0, 73.6], ["calm", 71.9, 81.8], ["rowdy", 17.5, 61.0], ["shy", 73.3, 78.1]
+        ]
+      },
+      {
+        name: "雨夜静猎",
+        label: "静谧",
+        theme: "rain",
+        goal: 36,
+        cans: 5,
+        minCatch: 7,
+        refundAt: 13,
+        showHotspot: false,
+        firstRadius: 130,
+        radius: 116,
+        speedScale: .82,
+        hotspot: { x: 38, y: 52, text: "群交界" },
+        tip: "猫都慢吞吞的，别着急，等它们慢慢靠过来。",
+        hint: "猫群分上下两片，选一片先清，别两边同时开罐。",
+        cats: [
+          ["calm", 33.4, 18.8], ["shy", 32.9, 49.7], ["calm", 18.0, 77.1], ["shy", 45.6, 28.6],
+          ["clingy", 76.4, 58.6], ["calm", 64.2, 73.2], ["shy", 42.0, 43.7], ["rowdy", 32.1, 62.1],
+          ["calm", 41.7, 91.4], ["calm", 33.4, 10.6], ["shy", 25.9, 50.1], ["calm", 24.4, 89.2],
+          ["shy", 57.7, 14.2], ["clingy", 66.2, 56.6], ["calm", 61.0, 78.2], ["shy", 44.9, 36.2],
+          ["rowdy", 41.0, 62.9], ["calm", 43.0, 83.4], ["calm", 21.5, 19.8], ["shy", 20.3, 42.8],
+          ["calm", 19.7, 83.9], ["shy", 51.9, 28.1], ["clingy", 75.8, 43.4], ["calm", 62.1, 85.4],
+          ["shy", 25.4, 23.3], ["rowdy", 53.4, 64.3], ["calm", 51.8, 91.8], ["calm", 34.6, 11.8],
+          ["shy", 17.2, 47.5], ["calm", 28.2, 80.3], ["shy", 66.9, 23.5], ["clingy", 79.5, 44.0],
+          ["calm", 67.1, 78.8], ["shy", 41.5, 26.2], ["rowdy", 34.8, 61.2], ["calm", 50.5, 84.2]
+        ]
+      },
+      {
+        name: "猫潮汇聚",
+        label: "群潮",
+        theme: "sun",
+        goal: 40,
+        cans: 4,
+        minCatch: 10,
+        refundAt: 16,
+        showHotspot: false,
+        firstRadius: 126,
+        radius: 110,
+        speedScale: .9,
+        hotspot: { x: 42, y: 48, text: "中心群" },
+        tip: "四罐吸四十只，每罐至少十只，瞄准最密的地方。",
+        hint: "左下和右上各有一大群，中间黏人猫能连起两边。",
+        cats: [
+          ["clingy", 13.5, 26.5], ["calm", 43.9, 31.5], ["rowdy", 68.8, 19.2], ["shy", 45.0, 65.9],
+          ["clingy", 64.2, 73.2], ["calm", 85.5, 64.2], ["rowdy", 22.1, 79.3], ["shy", 40.0, 71.3],
+          ["clingy", 59.5, 87.7], ["calm", 21.6, 91.8], ["clingy", 18.0, 16.5], ["calm", 54.1, 34.9],
+          ["rowdy", 68.9, 35.2], ["shy", 23.9, 52.4], ["clingy", 64.2, 64.5], ["calm", 76.3, 78.7],
+          ["rowdy", 11.4, 86.7], ["shy", 42.6, 88.8], ["clingy", 53.9, 87.1], ["calm", 17.0, 82.8],
+          ["clingy", 21.1, 21.5], ["calm", 39.7, 13.0], ["rowdy", 77.3, 23.9], ["shy", 34.9, 60.5],
+          ["clingy", 50.5, 64.6], ["calm", 75.7, 83.4], ["rowdy", 15.1, 89.3], ["shy", 36.0, 78.7],
+          ["clingy", 66.8, 71.9], ["calm", 22.9, 91.3], ["clingy", 9.6, 17.2], ["calm", 55.0, 34.9],
+          ["rowdy", 56.8, 23.1], ["shy", 26.6, 68.3], ["clingy", 62.0, 72.0], ["calm", 71.1, 63.9],
+          ["rowdy", 30.8, 89.1], ["shy", 45.3, 91.7], ["clingy", 66.3, 65.2], ["calm", 35.4, 84.5]
+        ]
+      },
+      {
+        name: "传说全席",
+        label: "终极",
+        theme: "corner",
+        goal: 45,
+        cans: 5,
+        minCatch: 9,
+        refundAt: 15,
+        showHotspot: false,
+        firstRadius: 122,
+        radius: 106,
+        speedScale: .86,
+        hotspot: { x: 52, y: 54, text: "终极战" },
+        tip: "所有猫都来了，全场大混战，拿出你最强的本事。",
+        hint: "右上闹猫最多，中央黏人猫密集，从对角切入逐个击破。",
+        cats: [
+          ["rowdy", 22.6, 26.8], ["clingy", 37.7, 12.9], ["calm", 57.7, 31.3], ["shy", 26.8, 60.1],
+          ["rowdy", 54.4, 55.1], ["clingy", 79.0, 66.6], ["calm", 22.2, 93.1], ["shy", 51.2, 72.0],
+          ["rowdy", 60.6, 71.4], ["clingy", 15.1, 91.6], ["calm", 50.9, 21.5], ["shy", 77.2, 41.6],
+          ["rowdy", 30.7, 55.2], ["clingy", 41.9, 93.2], ["calm", 28.1, 58.6], ["rowdy", 26.4, 19.7],
+          ["clingy", 38.0, 13.2], ["calm", 62.7, 39.6], ["shy", 39.9, 66.5], ["rowdy", 58.0, 55.3],
+          ["clingy", 67.5, 62.6], ["calm", 29.5, 92.7], ["shy", 40.2, 83.7], ["rowdy", 53.9, 86.4],
+          ["clingy", 36.6, 94.6], ["calm", 55.3, 37.0], ["shy", 55.7, 47.1], ["rowdy", 28.3, 76.4],
+          ["clingy", 60.1, 93.0], ["calm", 26.2, 51.7], ["rowdy", 25.3, 10.2], ["clingy", 52.4, 31.5],
+          ["calm", 60.6, 37.6], ["shy", 31.5, 52.6], ["rowdy", 55.9, 55.7], ["clingy", 60.7, 64.8],
+          ["calm", 18.2, 92.3], ["shy", 54.2, 76.1], ["rowdy", 66.0, 74.2], ["clingy", 39.5, 88.0],
+          ["calm", 58.5, 17.9], ["shy", 84.1, 30.4], ["rowdy", 44.1, 61.1], ["clingy", 42.7, 86.5],
+          ["calm", 24.6, 52.8]
+        ]
       }
     ];
 
@@ -3021,7 +3238,6 @@
     let selectedTool = null;
     let canBoost = 1;
     let lastUnlocks = [];
-    const preloadedCatImages = new Map();
 
     const yardEl = document.getElementById("yard");
     const catsLayerEl = document.getElementById("catsLayer");
@@ -3092,7 +3308,7 @@
       }
       currentLevel = levels[levelIndex];
       currentLevel.waves = buildWaves(currentLevel);
-      preloadCatImages();
+      /* preloadCatImages 移到 startGame 中，配合加载遮罩 */
       waveIndex = 0;
       currentWave = currentLevel.waves[waveIndex];
       cats = currentWave.cats.map((cat, index) => createCat(cat, index));
@@ -3412,10 +3628,13 @@
     function startGame(index = 0) {
       const unlocked = index <= (progress.cleared || 0);
       if (!unlocked) return;
+      console.log("[startGame] 进入关卡", index, levels[index]?.name);
       menuScreenEl.classList.add("hidden");
       gameAppEl.style.display = "";
       gameAppEl.classList.remove("hidden");
       init(true, index);
+      const progress = showLoadingMask("正在加载关卡资源...");
+      preloadCatImages(progress);
     }
 
     async function shareGame() {
@@ -3610,13 +3829,17 @@
 
     function renderCats() {
       catsLayerEl.innerHTML = "";
+      const fragment = document.createDocumentFragment();
       cats.forEach(cat => {
         const token = document.createElement("div");
         token.className = `cat-token trait-${cat.trait}`;
         token.innerHTML = catMarkup(cat);
-        catsLayerEl.appendChild(token);
+        fragment.appendChild(token);
         cat.element = token;
-        placeCatElement(cat);
+      });
+      catsLayerEl.appendChild(fragment);
+      requestAnimationFrame(() => {
+        cats.forEach(cat => placeCatElement(cat));
       });
     }
 
@@ -3624,7 +3847,7 @@
       const info = traitInfo[cat.trait];
       return `
         <div class="cat kind-${cat.kind} trait-${cat.trait}" style="--cat-size:${catScale(cat)}">
-          <img class="cat-portrait" src="${catImage(cat)}" data-fallback="${catFallbackImage(cat)}" alt="" draggable="false" width="192" height="192" loading="eager" decoding="async" onload="this.classList.add('ready')" onerror="this.onerror=null;this.src=this.dataset.fallback;">
+          <img class="cat-portrait" src="${catImage(cat)}" data-fallback="${catFallbackImage(cat)}" alt="" draggable="false" width="192" height="192" loading="lazy" decoding="async" onload="this.classList.add('ready')" onerror="this.onerror=null;this.src=this.dataset.fallback;">
           <span class="mood">${info.label}</span>
         </div>
       `;
@@ -3654,20 +3877,93 @@
       return catImage(cat).replace(".webp", ".png");
     }
 
-    function preloadCatImages() {
+    const preloadedCatImages = new Map();   /* url → <img> (loaded OK) */
+
+    function preloadCatImages(onProgress) {
       const urls = new Set();
       (currentLevel.waves || []).forEach(wave => {
         (wave.cats || []).forEach((item, index) => {
           urls.add(catImage(createCat(item, index)));
         });
       });
-      urls.forEach(url => {
-        if (preloadedCatImages.has(url)) return;
+      const urlList = [...urls];
+      let loaded = 0;
+      const total = urlList.length;
+      const report = () => {
+        if (onProgress) onProgress(loaded, total);
+      };
+      console.log("[preloadCatImages] 开始加载", total, "张猫图:", urlList);
+      if (total === 0) { report(); return; }
+      urlList.forEach(url => {
+        if (preloadedCatImages.has(url)) {
+          loaded += 1;
+          console.log("[preloadCatImages] 已缓存:", url, `(${loaded}/${total})`);
+          report();
+          return;
+        }
         const img = new Image();
         img.decoding = "async";
+        img.onload = () => {
+          preloadedCatImages.set(url, img);
+          loaded += 1;
+          console.log("[preloadCatImages] 加载完成:", url, `(${loaded}/${total})`);
+          report();
+        };
+        img.onerror = () => {
+          loaded += 1;
+          console.warn("[preloadCatImages] 加载失败:", url, `(${loaded}/${total})`);
+          report();
+        };
         img.src = url;
-        preloadedCatImages.set(url, img);
       });
+    }
+
+    /* 通用图片批量预加载（带进度） */
+    function preloadImageList(urls, onProgress) {
+      if (!urls.length) { if (onProgress) onProgress(0, 0); return; }
+      let loaded = 0;
+      const total = urls.length;
+      urls.forEach(url => {
+        const img = new Image();
+        img.decoding = "async";
+        img.onload = () => { loaded += 1; if (onProgress) onProgress(loaded, total); };
+        img.onerror = () => { loaded += 1; if (onProgress) onProgress(loaded, total); };
+        img.src = url;
+      });
+    }
+
+    function showLoadingMask(msg, onProgress) {
+      const mask = document.getElementById("loadingMask");
+      const fill = document.getElementById("loadingFill");
+      const pct = document.getElementById("loadingPct");
+      const title = mask?.querySelector(".loading-title");
+      if (!mask) return () => {};
+      console.log("[showLoadingMask] 显示遮罩:", msg);
+      mask.classList.remove("hide");
+      if (title && msg) title.textContent = msg;
+      if (fill) fill.style.width = "0%";
+      if (pct) pct.textContent = "0%";
+      /* 硬兜底：8 秒后强制隐藏，防止计数异常导致永久卡住 */
+      const deadline = setTimeout(() => {
+        if (!mask.classList.contains("hide")) {
+          if (fill) fill.style.width = "100%";
+          if (pct) pct.textContent = "100%";
+          mask.classList.add("hide");
+        }
+      }, 8000);
+      let hidden = false;
+      return (loaded, total) => {
+        if (hidden) return;
+        const ratio = total > 0 ? loaded / total : 1;
+        if (fill) fill.style.width = `${Math.round(ratio * 100)}%`;
+        if (pct) pct.textContent = `${Math.round(ratio * 100)}%`;
+        if (loaded >= total) {
+          hidden = true;
+          clearTimeout(deadline);
+          console.log("[showLoadingMask] 加载完成，隐藏遮罩", `(${loaded}/${total})`);
+          setTimeout(() => mask.classList.add("hide"), 180);
+        }
+      };
     }
 
     function preloadBackgrounds() {
@@ -4337,6 +4633,8 @@
         pendingNextLevel = false;
         levelIndex += 1;
         init(false);
+        const progress = showLoadingMask("正在加载下一关...");
+        preloadCatImages(progress);
         return;
       }
       init();
