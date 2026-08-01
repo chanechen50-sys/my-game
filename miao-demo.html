@@ -117,9 +117,10 @@
       display: grid;
       place-items: center;
       background:
-        radial-gradient(circle at 50% 38%, rgba(255, 207, 89, .35), transparent 40%),
-        linear-gradient(160deg, #fff1de 0%, #f6ead3 46%, #dcebd4 100%);
-      transition: opacity .35s ease, visibility .35s ease;
+        radial-gradient(ellipse at 50% 30%, rgba(255, 207, 89, .4), transparent 55%),
+        radial-gradient(ellipse at 50% 80%, rgba(180, 220, 160, .25), transparent 50%),
+        linear-gradient(170deg, #fff7e8 0%, #f8ecd8 35%, #e8f0e0 70%, #dcebd4 100%);
+      transition: opacity .4s ease, visibility .4s ease;
     }
     .loading-mask.hide {
       opacity: 0;
@@ -127,47 +128,109 @@
       pointer-events: none;
     }
     .loading-box {
-      width: min(280px, 82%);
+      width: min(300px, 84%);
       display: grid;
-      gap: 14px;
+      gap: 12px;
       justify-items: center;
       text-align: center;
     }
     .loading-cat {
-      width: 96px;
-      height: 96px;
-      border-radius: 24px;
+      width: 100px;
+      height: 100px;
+      border-radius: 26px;
       background: url("assets/ui/main-cat.webp") center / contain no-repeat;
-      filter: drop-shadow(0 10px 12px rgba(70, 42, 18, .22));
-      animation: mascotFloat 1.4s ease-in-out infinite alternate;
+      filter: drop-shadow(0 12px 14px rgba(70, 42, 18, .24));
+      animation: mascotFloat 1.3s ease-in-out infinite alternate;
+    }
+    @keyframes mascotFloat {
+      from { transform: translateY(0) scale(1); }
+      to   { transform: translateY(-10px) scale(1.04); }
+    }
+    /* 猫爪印跳动动画 */
+    .loading-paws {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+    }
+    .loading-paw {
+      font-size: 22px;
+      opacity: 0;
+      animation: pawBounce 1.2s ease-in-out infinite;
+      animation-delay: calc(var(--i, 0) * .28s);
+    }
+    @keyframes pawBounce {
+      0%, 100% { opacity: .15; transform: translateY(0) scale(.7); }
+      35%      { opacity: .9;  transform: translateY(-8px) scale(1.15); }
+      65%      { opacity: .35; transform: translateY(0) scale(.85); }
     }
     .loading-title {
       font-size: 18px;
-      font-weight: 1000;
-      color: #7a3d25;
-      text-shadow: 0 1px rgba(255, 255, 255, .6);
+      font-weight: 900;
+      color: #6b3520;
+      text-shadow: 0 1px rgba(255, 255, 255, .65);
+    }
+    .loading-dots {
+      display: inline-block;
+      width: 1.2em;
+      text-align: left;
+      animation: dotPulse 1.2s steps(4, end) infinite;
+      overflow: hidden;
+      vertical-align: bottom;
+    }
+    @keyframes dotPulse {
+      0%   { width: 0; }
+      25%  { width: .3em; }
+      50%  { width: .6em; }
+      75%  { width: .9em; }
+      100% { width: 1.2em; }
+    }
+    .loading-sub {
+      font-size: 12px;
+      color: #a08060;
+      min-height: 16px;
+      font-weight: 600;
     }
     .loading-bar {
       width: 100%;
-      height: 12px;
+      height: 14px;
       border-radius: 999px;
-      background: rgba(255, 253, 247, .9);
-      border: 1px solid rgba(234, 219, 196, .95);
-      box-shadow: inset 0 -2px rgba(80, 55, 30, .08);
+      background: rgba(255, 253, 247, .92);
+      border: 1.5px solid rgba(210, 190, 160, .85);
+      box-shadow: inset 0 2px 4px rgba(80, 55, 30, .1);
       overflow: hidden;
+      position: relative;
     }
     .loading-fill {
       display: block;
       height: 100%;
       width: 0;
       border-radius: inherit;
-      background: linear-gradient(90deg, var(--green), var(--blue));
-      transition: width .2s ease;
+      background: linear-gradient(90deg, #7ec87e, #5ba0d0, #7ec87e);
+      background-size: 200% 100%;
+      animation: barShimmer 1.8s linear infinite;
+      transition: width .25s ease;
+      position: relative;
+    }
+    .loading-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,.35) 45%, rgba(255,255,255,.5) 50%, rgba(255,255,255,.35) 55%, transparent 100%);
+      animation: barGlint 1.6s ease-in-out infinite;
+    }
+    @keyframes barShimmer {
+      0%   { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    @keyframes barGlint {
+      0%, 100% { opacity: 0; transform: translateX(-60%); }
+      50%      { opacity: 1; transform: translateX(0%); }
     }
     .loading-pct {
-      font-size: 13px;
-      font-weight: 1000;
-      color: var(--muted);
+      font-size: 14px;
+      font-weight: 900;
+      color: #6b8a50;
     }
 
     .menu-screen::before {
@@ -2600,7 +2663,13 @@
   <div class="loading-mask hide" id="loadingMask">
     <div class="loading-box">
       <div class="loading-cat"></div>
-      <div class="loading-title">正在召唤猫猫...</div>
+      <div class="loading-paws" aria-hidden="true">
+        <span class="loading-paw" style="--i:0">🐾</span>
+        <span class="loading-paw" style="--i:1">🐾</span>
+        <span class="loading-paw" style="--i:2">🐾</span>
+      </div>
+      <div class="loading-title">正在召唤猫猫<span class="loading-dots">...</span></div>
+      <div class="loading-sub" id="loadingSub"></div>
       <div class="loading-bar"><span class="loading-fill" id="loadingFill"></span></div>
       <div class="loading-pct" id="loadingPct">0%</div>
     </div>
@@ -3936,32 +4005,38 @@
       const mask = document.getElementById("loadingMask");
       const fill = document.getElementById("loadingFill");
       const pct = document.getElementById("loadingPct");
-      const title = mask?.querySelector(".loading-title");
+      const sub = document.getElementById("loadingSub");
       if (!mask) return () => {};
       console.log("[showLoadingMask] 显示遮罩:", msg);
       mask.classList.remove("hide");
-      if (title && msg) title.textContent = msg;
-      if (fill) fill.style.width = "0%";
+      if (sub && msg) sub.textContent = msg;
+      if (fill) { fill.style.width = "0%"; fill.style.transition = "width .25s ease"; }
       if (pct) pct.textContent = "0%";
-      /* 硬兜底：8 秒后强制隐藏，防止计数异常导致永久卡住 */
+      /* 硬兜底：10 秒后快速填满并隐藏，防止计数异常导致永久卡住 */
       const deadline = setTimeout(() => {
         if (!mask.classList.contains("hide")) {
-          if (fill) fill.style.width = "100%";
+          if (fill) { fill.style.transition = "width .5s ease"; fill.style.width = "100%"; }
           if (pct) pct.textContent = "100%";
-          mask.classList.add("hide");
+          if (sub) sub.textContent = "加载完成";
+          setTimeout(() => mask.classList.add("hide"), 400);
         }
-      }, 8000);
+      }, 10000);
       let hidden = false;
       return (loaded, total) => {
         if (hidden) return;
         const ratio = total > 0 ? loaded / total : 1;
-        if (fill) fill.style.width = `${Math.round(ratio * 100)}%`;
-        if (pct) pct.textContent = `${Math.round(ratio * 100)}%`;
+        const pctVal = Math.round(ratio * 100);
+        if (fill) fill.style.width = `${pctVal}%`;
+        if (pct) pct.textContent = `${pctVal}%`;
+        if (sub && total > 0) sub.textContent = `${loaded} / ${total}`;
         if (loaded >= total) {
           hidden = true;
           clearTimeout(deadline);
+          if (fill) { fill.style.transition = "width .35s ease"; fill.style.width = "100%"; }
+          if (pct) pct.textContent = "100%";
+          if (sub) sub.textContent = "准备就绪！";
           console.log("[showLoadingMask] 加载完成，隐藏遮罩", `(${loaded}/${total})`);
-          setTimeout(() => mask.classList.add("hide"), 180);
+          setTimeout(() => mask.classList.add("hide"), 300);
         }
       };
     }
