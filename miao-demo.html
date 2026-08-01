@@ -3633,8 +3633,8 @@
       gameAppEl.style.display = "";
       gameAppEl.classList.remove("hidden");
       init(true, index);
-      const progress = showLoadingMask("正在加载关卡资源...");
-      preloadCatImages(progress);
+      const loadingMask = showLoadingMask("正在加载关卡资源...");
+      preloadCatImages(loadingMask);
     }
 
     async function shareGame() {
